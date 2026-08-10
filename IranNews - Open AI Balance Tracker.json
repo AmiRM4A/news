@@ -1,0 +1,554 @@
+{
+  "name": "IranNews - Open AI Balance Tracker",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "hour": 8
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "subject:\"Your OpenAI API account has been funded\"",
+          "sender": "noreply@tm.openai.com"
+        },
+        "options": {}
+      },
+      "id": "c65405bf-bfe5-418c-8fc5-6936785ad19e",
+      "name": "Gmail Trigger - Funding Emails",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        5584,
+        2176
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "u9YL4dLa12mgla7s",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract amount and date from the OpenAI funding receipt email\nconst text = ($json.text || $json.snippet || '').toString();\nconst subject = $json.subject || '';\nconst combined = text + ' ' + subject;\n\n// Matches: \"We charged $15.00 to your credit card\"\nconst match = combined.match(/\\$([0-9]+(?:\\.[0-9]{1,2})?)/);\nif (!match) {\n  throw new Error('Could not find a dollar amount in this email: ' + combined.slice(0, 200));\n}\n\nconst amount = parseFloat(match[1]);\n\n// Find the real email date. Try several places n8n's Gmail node may put it,\n// falling back through each rather than defaulting straight to \"now\".\nlet dateSource = null;\n\nif ($json.internalDate) {\n  dateSource = parseInt($json.internalDate);\n} else if ($json.headers && $json.headers.date) {\n  dateSource = $json.headers.date;\n} else if (Array.isArray($json.headers)) {\n  const h = $json.headers.find(h => (h.name || '').toLowerCase() === 'date');\n  if (h) dateSource = h.value;\n} else if ($json.date) {\n  dateSource = $json.date;\n}\n\nif (!dateSource) {\n  throw new Error('Could not find a date field on this email item. Available keys: ' + Object.keys($json).join(', '));\n}\n\nconst parsedDate = typeof dateSource === 'number' ? new Date(dateSource) : new Date(dateSource);\n\nif (isNaN(parsedDate.getTime())) {\n  throw new Error('Found a date value but could not parse it: ' + dateSource);\n}\n\nconst dateIso = parsedDate.toISOString();\n\nreturn [{\n  json: {\n    date: dateIso,\n    amount_usd: amount,\n    email_id: $json.id || ''\n  }\n}];"
+      },
+      "id": "0ca74360-8f2a-4132-bfc9-d4dec0e677a0",
+      "name": "Extract Amount",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5808,
+        2176
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1PVERq_mKTb5Op7LBMyFA4PnWl3Pb006yaY_vWjTR-JE",
+          "mode": "list",
+          "cachedResultName": "IranNews - OpenAI Balance Tracket (DO NOT REMOVE IT)",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1PVERq_mKTb5Op7LBMyFA4PnWl3Pb006yaY_vWjTR-JE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Topups",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1PVERq_mKTb5Op7LBMyFA4PnWl3Pb006yaY_vWjTR-JE/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "date": "={{ $json.date }}",
+            "amount_usd": "={{ $json.amount_usd }}",
+            "email_id": "={{ $json.email_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "amount_usd",
+              "displayName": "amount_usd",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email_id",
+              "displayName": "email_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "c52b6ef3-31f8-4ec3-b8fd-930d5d7a8a85",
+      "name": "Append to Top-up Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        6480,
+        2176
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5DdSQm2DrD7U3W8I",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1PVERq_mKTb5Op7LBMyFA4PnWl3Pb006yaY_vWjTR-JE",
+          "mode": "list",
+          "cachedResultName": "IranNews - OpenAI Balance Tracket (DO NOT REMOVE IT)",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1PVERq_mKTb5Op7LBMyFA4PnWl3Pb006yaY_vWjTR-JE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Topups",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1PVERq_mKTb5Op7LBMyFA4PnWl3Pb006yaY_vWjTR-JE/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "a41bd280-58e1-4b7c-9b5b-1fe06392a924",
+      "name": "Read Top-up Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        6032,
+        2400
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5DdSQm2DrD7U3W8I",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Sum every top-up ever logged, and find the earliest date\n// so we can pull OpenAI spend from that same starting point.\nconst rows = items.map(i => i.json);\n\nif (rows.length === 0) {\n  throw new Error('No rows found in the Topups sheet - add at least one top-up first.');\n}\n\nlet total = 0;\nlet earliest = null;\n\nfor (const row of rows) {\n  const amt = parseFloat(row.amount_usd);\n  if (!isNaN(amt)) total += amt;\n\n  const d = new Date(row.date);\n  if (!isNaN(d.getTime()) && (earliest === null || d < earliest)) {\n    earliest = d;\n  }\n}\n\nif (!earliest) {\n  throw new Error('Could not parse any valid dates from the Topups sheet.');\n}\n\n// Subtract a day of buffer so we never miss spend that happened\n// right at/just before the first top-up timestamp.\nconst startTime = Math.floor(earliest.getTime() / 1000) - 86400;\n\nreturn [{\n  json: {\n    total_topped_up_usd: Number(total.toFixed(2)),\n    start_time: startTime\n  }\n}];"
+      },
+      "id": "38bee284-361c-49ca-8343-87b858a1afce",
+      "name": "Sum Top-ups",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6256,
+        2400
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.openai.com/v1/organization/costs?start_time={{$json.start_time}}&bucket_width=1d&limit=180",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "9ce49d2b-c6ce-4580-81cc-23d43c476d1d",
+      "name": "Get OpenAI Costs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        6480,
+        2400
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "I5GwJPv3695s6rUc",
+          "name": "OpenAI Admin API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// OpenAI returns amount.value as a STRING - parseFloat it, don't rely on typeof number.\nconst allItems = items.map(i => i.json);\nlet totalSpent = 0;\n\nfor (const body of allItems) {\n  for (const bucket of body.data || []) {\n    for (const result of bucket.results || []) {\n      if (result.amount && result.amount.value !== null && result.amount.value !== undefined) {\n        const v = parseFloat(result.amount.value);\n        if (!isNaN(v)) totalSpent += v;\n      }\n    }\n  }\n}\n\nconst toppedUp = $('Sum Top-ups').first().json.total_topped_up_usd;\nconst remaining = toppedUp - totalSpent;\n\nreturn [{\n  json: {\n    total_topped_up_usd: toppedUp,\n    total_spent_usd: Number(totalSpent.toFixed(2)),\n    remaining_usd: Number(remaining.toFixed(2))\n  }\n}];"
+      },
+      "id": "a506af22-cc43-4e4f-9f44-04ba86e81241",
+      "name": "Compute Remaining Balance",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6704,
+        2400
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "m1",
+              "name": "message",
+              "type": "string",
+              "value": "=⚠️ موجودی حساب OpenAI شما کمتر از {{ $('Settings').item.json.low_balance_threshold_usd }} دلار شده.\n\n🚨 لطفاً جهت ادامه‌ی فعالیت ربات، موجودی خود رو هرچه زودتر شارژ کنید 🚨"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0bbcce33-6649-4278-892c-30724b9dd76b",
+      "name": "Format Message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        7152,
+        2400
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.message }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "903ba9eb-c93d-4ea0-93c0-2e11df6a3b35",
+      "name": "Send to Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        7600,
+        2400
+      ],
+      "webhookId": "8d3e6916-3bf7-4064-830c-a9353dd37cd4",
+      "credentials": {
+        "telegramApi": {
+          "id": "aN1ZmSVDv5jCBORK",
+          "name": "Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1PVERq_mKTb5Op7LBMyFA4PnWl3Pb006yaY_vWjTR-JE",
+          "mode": "list",
+          "cachedResultName": "IranNews - OpenAI Balance Tracket (DO NOT REMOVE IT)",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1PVERq_mKTb5Op7LBMyFA4PnWl3Pb006yaY_vWjTR-JE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Topups",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1PVERq_mKTb5Op7LBMyFA4PnWl3Pb006yaY_vWjTR-JE/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "c6323932-a76c-4528-aa6d-18d71bd17a81",
+      "name": "Read current topups",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        6032,
+        2176
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5DdSQm2DrD7U3W8I",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// items here = every row currently in the Topups sheet (from \"Read current topups\").\n// We compare against the email(s) just extracted from Gmail and only forward the ones\n// whose email_id is NOT already in the sheet, so duplicates are skipped.\nconst existingIds = new Set(items.map(i => (i.json.email_id || '').toString()));\n\nconst extracted = $('Extract Amount').all();\n\nconst toAppend = extracted.filter(i => !existingIds.has((i.json.email_id || '').toString()));\n\nreturn toAppend;"
+      },
+      "id": "26d2a8fa-145c-4757-8e34-26e161737767",
+      "name": "Filter New Emails (dedup)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6256,
+        2176
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1-threshold",
+              "name": "low_balance_threshold_usd",
+              "type": "number",
+              "value": 3
+            },
+            {
+              "id": "s2-chatids",
+              "name": "telegram_chat_ids",
+              "type": "string",
+              "value": "672760788,65876865"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "184e10a4-04de-4e3f-bf32-4d06109f92f7",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5808,
+        2400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Read the comma-separated chat id list from the Settings node,\n// split it into one item per id, and pair each with the message text.\n// If it's empty/blank, this returns zero items and the Telegram node simply\n// won't run - no message is sent anywhere.\nconst raw = $('Settings').first().json.telegram_chat_ids || '';\nconst message = $json.message;\n\nconst chatIds = raw\n  .split(',')\n  .map(id => id.trim())\n  .filter(id => id.length > 0);\n\nreturn chatIds.map(chatId => ({ json: { chatId, message } }));"
+      },
+      "id": "5b61b49e-ab85-45ba-8eff-23cc3c7f8d9f",
+      "name": "Split Chat IDs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7376,
+        2400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b1c2d3e4-1111-4a2b-9c3d-000000000001",
+              "leftValue": "={{ $json.remaining_usd }}",
+              "rightValue": "={{ $('Settings').first().json.low_balance_threshold_usd }}",
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "425e5889-5243-4311-815b-09ade8f11de9",
+      "name": "Is balance low?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        6928,
+        2400
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "15 08 * * *"
+            }
+          ]
+        }
+      },
+      "id": "3586de27-92d2-4a2f-ba86-ff3e77e1c76c",
+      "name": "Balance checker trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        5584,
+        2400
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger - Funding Emails": {
+      "main": [
+        [
+          {
+            "node": "Extract Amount",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Amount": {
+      "main": [
+        [
+          {
+            "node": "Read current topups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Top-up Sheet": {
+      "main": [
+        [
+          {
+            "node": "Sum Top-ups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sum Top-ups": {
+      "main": [
+        [
+          {
+            "node": "Get OpenAI Costs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get OpenAI Costs": {
+      "main": [
+        [
+          {
+            "node": "Compute Remaining Balance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Remaining Balance": {
+      "main": [
+        [
+          {
+            "node": "Is balance low?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Message": {
+      "main": [
+        [
+          {
+            "node": "Split Chat IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read current topups": {
+      "main": [
+        [
+          {
+            "node": "Filter New Emails (dedup)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter New Emails (dedup)": {
+      "main": [
+        [
+          {
+            "node": "Append to Top-up Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Top-up Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Chat IDs": {
+      "main": [
+        [
+          {
+            "node": "Send to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is balance low?": {
+      "main": [
+        [
+          {
+            "node": "Format Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Balance checker trigger": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "316a62f4-39a1-4d7c-9d93-bed53d23764e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "739f7dfa857435c6e35fcdd770737be814474dd8c687ff68cfe9b97b8fa08a76"
+  },
+  "nodeGroups": [],
+  "id": "51NmdYtNNryHiS8p",
+  "tags": []
+}
