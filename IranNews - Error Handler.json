@@ -1,0 +1,70 @@
+{
+  "name": "IranNews - Error Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "7483b6a4-0e9d-4c8b-8de0-8516f11e343e",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        736,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "-1004475944179",
+        "text": "=🚨 #n8nError #WorkflowCrash\n\n**Workflow:** `{{ $json.workflow.name }}`\n**Failed Node:** `{{ $json.execution.lastNodeExecuted }}`\n\n**Error Message:**\n`{{ $json.execution.error.message }}`\n\n**Execution ID:** `{{ $json.execution.id }}`\n\n🔗 [View Execution Log]({{ $json.execution.url }})\n\n#Debug #SystemAlert",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true,
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "7bf0f898-2f78-4e53-88a9-e3396db9b5ea",
+      "name": "Send Error to Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        992,
+        320
+      ],
+      "webhookId": "f544f2a6-a580-47e6-96fc-5b4fef8dc53c",
+      "credentials": {
+        "telegramApi": {
+          "id": "aN1ZmSVDv5jCBORK",
+          "name": "Bot"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Send Error to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "edf59458-abb2-464a-bf6c-f7f9b30b312a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "739f7dfa857435c6e35fcdd770737be814474dd8c687ff68cfe9b97b8fa08a76"
+  },
+  "nodeGroups": [],
+  "id": "lDbfir85e4Sa1Sqq",
+  "tags": []
+}
