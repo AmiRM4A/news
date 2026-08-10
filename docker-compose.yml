@@ -1,0 +1,59 @@
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: n8n
+    restart: unless-stopped
+    depends_on:
+      - mysql
+      - redis
+    ports:
+      - "5678:5678"
+    environment:
+      - GENERIC_TIMEZONE=Asia/Tehran
+      - TZ=Asia/Tehran
+      - HTTP_PROXY=http://host.docker.internal:10808
+      - HTTPS_PROXY=http://host.docker.internal:10808
+      - NO_PROXY=localhost,127.0.0.1,n8n,mysql5,redis
+      - N8N_WORKFLOWS_AUTOSAVE_DISABLED=true
+      - EXECUTIONS_DATA_PRUNE=true
+      - EXECUTIONS_DATA_MAX_AGE=6              # hours - keep only 6h of execution history
+      - EXECUTIONS_DATA_PRUNE_MAX_COUNT=2000   # hard cap regardless of age
+      - N8N_DEFAULT_BINARY_DATA_MODE=filesystem
+      - DB_SQLITE_VACUUM_ON_STARTUP=true
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n-files:/home/node/.n8n-files
+
+  mysql:
+    image: mysql:8.4
+    container_name: n8n-mysql
+    restart: unless-stopped
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      - MYSQL_ROOT_PASSWORD=qKbK8uPm3a6kDr&qd92%uy4Med
+      - MYSQL_DATABASE=news
+      - MYSQL_USER=n8n
+      - MYSQL_PASSWORD=6A^drM$&rTD@8%6yQ@0qjG*JF7
+      - TZ=Asia/Tehran
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql-init:/docker-entrypoint-initdb.d
+
+  redis:
+    image: redis:alpine
+    container_name: n8n-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+volumes:
+  n8n_data:
+  mysql_data:
+  redis_data:
